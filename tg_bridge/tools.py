@@ -58,6 +58,7 @@ from tg_bridge.format import (
     folder_label,
     folder_not_found_text,
     folders_text,
+    hidden_links_text,
     messages_head,
     not_found_text,
     one_line,
@@ -670,6 +671,7 @@ async def get_message(
         message = await _one_message(source, found_chat, message_id)
     else:
         raise ToolError("Pass `link` (a t.me link to the message), or both `chat` and `message_id`.")
+    links = hidden_links_text(message.links)
     return render_page(
         messages_head(found_chat, f"message #{message.id}", settings.timezone),
         [message],
@@ -677,8 +679,8 @@ async def get_message(
         max_chars=settings.max_chars,
         keep="oldest",
         more=False,
-        next_hint=lambda _: "The text was cut to fit the output limit.",
-        end_text="This is the whole message.",
+        next_hint=lambda _: links + "The text was cut to fit the output limit.",
+        end_text=links + "This is the whole message.",
         empty_text="",
     )
 

@@ -171,7 +171,7 @@ fragment is ambiguous, the tool returns the candidate list instead of guessing.
 | `list_folders()` | The user's chat folders in app order | id, title, kind, chat count, unread chats, rule/explicit summary |
 | `get_chat_info(chat)` | Details of one chat | type, title, folders, description, members count, peer identity, topics (forums) |
 | `get_messages(chat \| folder, period…, mode?, topic?, around?, cursor?, limit?)` | Read a chat chronologically for a period; `folder` merges all its chats (period required); `mode="headlines"` one line per post, reposts merged `×N`; channel posts with comments end in `💬N`, and the page names one ready `get_comments` call | compact lines + `next_cursor` + `truncated` flag |
-| `get_message(link? \| chat?, message_id?)` | One message in full, by its t.me link or by chat and id; a public channel is readable without joining it | the whole text, sender, date, media summary |
+| `get_message(link? \| chat?, message_id?)` | One message in full, by its t.me link or by chat and id; a public channel is readable without joining it | the whole text, sender, date, media summary, addresses of links hidden under words |
 | `get_comments(chat, post?, period…, cursor?, limit?)` | A channel post's comment thread, oldest first, author and comment links per line, no membership in the discussion group needed; `post` may be left out when a cursor continues the thread | compact lines + `next_cursor` |
 | `search_messages(query, chat? \| folder?, period…, from_me?, cursor?, limit?)` | Server-side text search, in one chat, in a folder's chats, or globally | compact lines with chat name + link |
 | `export_chat(chat, period…, format="md")` | Write a conversation to a Markdown file | file path, message count, date range |
