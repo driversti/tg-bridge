@@ -74,7 +74,7 @@ from tg_bridge.format_many import Item, chat_labels, render_many
 from tg_bridge.headlines import group_reposts, headline
 from tg_bridge.many import read_chats, search_chats
 from tg_bridge.media import DownloadResult, SavedFile, download_message_media, safe_mime
-from tg_bridge.resolve import match_chats, normalize, resolve_chat
+from tg_bridge.resolve import match_chats, normalize, parse_message_link, resolve_chat
 from tg_bridge.source import Chat, Folder, Message, MessageQuery, MessageSource, SearchOffset, SearchQuery, Topic
 from tg_bridge.timerange import Period, describe_period, now_details, parse_period
 
@@ -652,6 +652,70 @@ def _folder_by_id(folder_id: int, folders: list[Folder], dialogs: list[Chat], se
 
 def _read_key_of(c: ReadCursor | None) -> tuple[int, int, int] | None:
     return None if c is None else (int(c.after.date.timestamp()), c.after.chat_id, c.after.message_id)
+
+
+async def get_message(
+    source: MessageSource,
+    settings: Settings,
+    link: str | None = None,
+    chat: str | None = None,
+    message_id: int | None = None,
+) -> str:
+    if link is not None and link.strip():
+        if chat is not None or message_id is not None:
+            raise ToolError("Pass either `link`, or `chat` and `message_id`, not both.")
+        found_chat, message = await _message_by_link(source, settings, link)
+    elif chat is not None and message_id is not None:
+        found_chat = await resolve_chat_arg(source, chat, settings)
+        message = await _one_message(source, found_chat, message_id)
+    else:
+        raise ToolError("Pass `link` (a t.me link to the message), or both `chat` and `message_id`.")
+    return render_page(
+        messages_head(found_chat, f"message #{message.id}", settings.timezone),
+        [message],
+        tz=settings.timezone,
+        max_chars=settings.max_chars,
+        keep="oldest",
+        more=False,
+        next_hint=lambda _: "The text was cut to fit the output limit.",
+        end_text="This is the whole message.",
+        empty_text="",
+    )
+
+
+async def _message_by_link(source: MessageSource, settings: Settings, link: str) -> tuple[Chat, Message]:
+    parsed = parse_message_link(link)
+    if parsed is None:
+        raise ToolError(
+            "This is not a link to a Telegram message. Expected https://t.me/<username>/<id> or https://t.me/c/<chat>/<id>."
+        )
+    where = f"@{parsed.username}" if parsed.username else str(parsed.chat_id)
+    if parsed.is_comment:
+        raise ToolError(
+            f'This link points at a comment. Call get_comments(chat="{where}", post={parsed.message_id}) to read the thread.'
+        )
+    if parsed.username is None:
+        chat = await resolve_chat_arg(source, where, settings)
+        return chat, await _one_message(source, chat, parsed.message_id)
+    with _tool_errors():
+        try:
+            chat = resolve_chat(where, await source.list_dialogs())
+        except ChatNotFoundError as e:
+            # Not among the user's chats: a public channel is readable without joining it.
+            found = await source.get_public_message(parsed.username, parsed.message_id)
+            if found is None:
+                raise _not_found(e, settings) from e
+            return found
+    return chat, await _one_message(source, chat, parsed.message_id)
+
+
+async def _one_message(source: MessageSource, chat: Chat, message_id: int) -> Message:
+    query = MessageQuery("backward", None, None, message_id + 1, None, False, 1)
+    with _tool_errors():
+        found = await source.get_messages(chat, query)
+        if not found or found[0].id != message_id:
+            raise MessageNotFoundError(message_id)
+    return found[0]
 
 
 async def _messages_around(source: MessageSource, settings: Settings, chat: Chat, target: int, limit: int) -> str:

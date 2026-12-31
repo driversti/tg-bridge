@@ -167,7 +167,10 @@ CT 110 (`192.168.10.20`). It has its **own Telegram login**: never copy the Mac'
 4. Create the MCP token: `uv run tg-bridge-net token --new` (printed once).
 5. Install the unit: `sudo cp deploy/tg-bridge.service /etc/systemd/system/ && sudo systemctl daemon-reload &&
    sudo systemctl enable --now tg-bridge`. Copy `deploy/COMMANDS.md` to `~/tg-bridge-COMMANDS.md` for the owner.
-6. Page over HTTPS from the phone: `sudo tailscale serve --bg 8765`. The login link arrives in the Homelab bot chat on every start.
+6. Page over HTTPS, one of two ways; `TG_BRIDGE_ADMIN_URL` must be the address you choose:
+   - on the home network through a reverse proxy: put its address into `IPAddressAllow` of `deploy/tg-bridge-admin-lan.socket`, copy both `deploy/tg-bridge-admin-lan.*` units to `/etc/systemd/system/`, run `sudo systemctl enable --now tg-bridge-admin-lan.socket`. The page itself stays on loopback. The firewall of step 7 must let the proxy in: `IN ACCEPT -source <proxy> -p tcp -dport 8765`;
+   - through Tailscale: `sudo tailscale serve --bg 8765`.
+   The login link arrives in the Homelab bot chat on every start.
 7. Firewall (ask the owner before adding it): in `/etc/pve/firewall/120.fw` allow Hermes only:
    `IN ACCEPT -source 192.168.10.20 -p tcp -dport 8766`.
 8. Hermes `~/.hermes/config.yaml` on CT 110, then `systemctl --user restart hermes-gateway`:

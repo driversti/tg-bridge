@@ -9,7 +9,7 @@ from collections.abc import AsyncIterator
 from dataclasses import replace
 
 from tg_bridge.errors import ChatNotFoundError
-from tg_bridge.scope import chat_visible
+from tg_bridge.scope import chat_visible, is_public
 from tg_bridge.source.allowlist import Allowlist
 from tg_bridge.source.models import Chat, ChatInfo, ContactCard, Folder, HistoryStats, MediaFile, Message, MessageQuery, Person, Post, SearchOffset, SearchQuery
 from tg_bridge.source.protocol import MessageSource
@@ -56,6 +56,13 @@ class ScopedSource:
     async def get_messages(self, chat: Chat, query: MessageQuery) -> list[Message]:
         await self._require_visible(chat)
         return await self._inner.get_messages(chat, query)
+
+    async def get_public_message(self, username: str, message_id: int) -> tuple[Chat, Message] | None:
+        # Not a dialog, so _require_visible cannot vouch for it: the chat Telegram returned must itself be public.
+        found = await self._inner.get_public_message(username, message_id)
+        if found is None or found[0].id in self._hidden or not is_public(found[0]):
+            return None
+        return found
 
     async def get_history_stats(self, chat: Chat) -> HistoryStats:
         await self._require_visible(chat)

@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from tests.fakes import make_chat, make_message, make_person
-from tg_bridge.format import COMMENT_TEXT_CHARS, comment_line_of, comments_head, render_page
+from tg_bridge.format import comment_line_of, comments_head, render_page
 from tg_bridge.source import MediaInfo, Post
 
 W = ZoneInfo("Europe/Warsaw")
@@ -83,7 +83,6 @@ def test_long_comment_is_not_cut():
     text = "x" * 3000
 
     assert text in line(comment(text=text))
-    assert COMMENT_TEXT_CHARS == 4096
 
 
 def render(comments, max_chars=12000, more=False):

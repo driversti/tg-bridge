@@ -16,9 +16,8 @@ MAX_CANDIDATES = 10
 SEP = " · "
 # Free space kept for the "Shown …" footer when a single message has to be cut to fit.
 FOOTER_RESERVE = 400
-MAX_TEXT_CHARS = 1500
+MAX_TEXT_CHARS = 4096  # Telegram's message cap: a message is shown whole, only the page budget cuts it
 SEARCH_TEXT_CHARS = 300
-COMMENT_TEXT_CHARS = 4096  # Telegram's message cap: a comment is shown whole, only the page budget cuts it
 # Everything str.splitlines() treats as a line break, plus other control characters. Names, titles and texts
 # come from other people: a raw break inside one could forge a message line or a "Next: call …" hint.
 _BREAKS = re.compile(r"\r\n|[\n\r\x0b\x0c\x1c-\x1e\x85\u2028\u2029]")
@@ -348,7 +347,7 @@ def comment_line_of(chat: Chat, post_id: int) -> Callable[[Message, str, int | N
 
     def line(msg: Message, stamp: str, text_limit: int | None) -> str:
         parts = []
-        body = _text(msg.text, text_limit, COMMENT_TEXT_CHARS)
+        body = _text(msg.text, text_limit)
         if body:
             parts.append(body)
         if msg.media is not None:

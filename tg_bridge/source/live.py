@@ -96,6 +96,10 @@ class LiveSource:
         await self._ensure_connected()
         return await self._telegram.get_messages(chat, query)
 
+    async def get_public_message(self, username: str, message_id: int) -> tuple[Chat, Message] | None:
+        await self._ensure_connected()
+        return await self._telegram.get_public_message(username, message_id)
+
     async def get_history_stats(self, chat: Chat) -> HistoryStats:
         await self._ensure_connected()
         return await self._telegram.get_history_stats(chat)

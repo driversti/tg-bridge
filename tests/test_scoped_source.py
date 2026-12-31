@@ -121,6 +121,20 @@ async def test_visible_chat_methods_pass_through(tmp_path):
     assert [m.id for m in await scoped.search_messages(squery(), PUB)] == [5]  # chat-scoped search
 
 
+async def test_public_message_only_from_public_chats(tmp_path):
+    news = make_chat(id=-1001000000999, kind="channel", title="Not joined", username="notjoined")
+    closed = make_chat(id=-1001000000998, kind="group", title="Odd", username="odd")
+    msgs = {c.id: [make_message(id=5, chat_id=c.id)] for c in (news, closed)}
+    inner = FakeSource(public=[news, closed], messages=msgs)
+    allow = Allowlist(tmp_path / "a.json")
+
+    chat, message = await ScopedSource(inner, allow).get_public_message("notjoined", 5)
+
+    assert (chat, message.id) == (news, 5)
+    assert await ScopedSource(inner, allow).get_public_message("odd", 5) is None
+    assert await ScopedSource(inner, allow, frozenset({news.id})).get_public_message("notjoined", 5) is None
+
+
 async def test_hidden_check_uses_id_not_object_identity(tmp_path):
     # A chat object forged with a visible-looking username but a hidden id's real state must not pass.
     scoped, _, _ = build(tmp_path)

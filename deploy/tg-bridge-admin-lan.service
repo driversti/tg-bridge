@@ -1,0 +1,10 @@
+[Unit]
+Description=Pass the LAN door to the tg-bridge admin page on loopback
+Requires=tg-bridge-admin-lan.socket
+After=tg-bridge-admin-lan.socket
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:8765
+DynamicUser=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
