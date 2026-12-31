@@ -53,6 +53,7 @@ from tg_bridge.telegram.mapping import (
     message_from_tl,
     person_from_user,
     post_from_tl,
+    public_chat_from_entity,
     topic_from_forum_topic,
     utc,
 )
@@ -245,6 +246,27 @@ class ReadOnlyTelegram:
             "read %d messages from %d (%s) in %.2f s", len(messages), chat.id, query.direction, time.monotonic() - started
         )
         return messages
+
+    async def get_public_message(self, username: str, message_id: int) -> tuple[Chat, Message] | None:
+        """One message of a public channel or supergroup, without joining it. None when the name belongs to nobody or to
+        a person or bot."""
+        client = self._connected()
+        try:
+            entity = await self._call(lambda: client.get_entity(username))
+        except ValueError:  # Telethon's answer for a free username
+            return None
+        except TelegramRefusedError as e:
+            if e.code in ("USERNAME_INVALID", "USERNAME_NOT_OCCUPIED"):
+                return None
+            raise
+        chat = public_chat_from_entity(entity)
+        if chat is None:
+            return None
+        raw = await self._fetch_message(client, entity, message_id)
+        message = None if raw is None else message_from_tl(raw, chat.id)
+        if message is None:
+            raise MessageNotFoundError(message_id)
+        return chat, message
 
     async def get_history_stats(self, chat: Chat) -> HistoryStats:
         """Server-side message count (TotalList.total) and the oldest message's date, from one history call."""

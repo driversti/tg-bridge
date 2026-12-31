@@ -3,6 +3,7 @@
 import re
 import unicodedata
 from collections.abc import Sequence
+from dataclasses import dataclass
 from difflib import SequenceMatcher
 
 from tg_bridge.errors import AmbiguousChatError, ChatNotFoundError
@@ -13,7 +14,35 @@ SUGGESTION_THRESHOLD = 0.5
 
 _ID_RE = re.compile(r"-?\d+")
 _TME_RE = re.compile(r"(?:https?://)?(?:www\.)?t\.me/@?([A-Za-z0-9_]+)", re.IGNORECASE)
+_MESSAGE_LINK_RE = re.compile(
+    r"(?:https?://)?(?:www\.)?(?:t|telegram)\.me/(?:c/(?P<internal>\d+)|(?:s/)?(?P<username>[A-Za-z][A-Za-z0-9_]{3,}))"
+    r"(?:/\d+)?/(?P<message>\d+)/?(?:\?(?P<params>[^#]*))?(?:#.*)?",
+    re.IGNORECASE,
+)
+_COMMENT_PARAM = re.compile(r"(?:^|&)comment=\d+")
 _NON_ALNUM = re.compile(r"[^\w]|_", re.UNICODE)
+
+
+@dataclass(frozen=True)
+class MessageLink:
+    username: str | None  # public chats
+    chat_id: int | None  # private channels and supergroups (t.me/c/…), marked id
+    message_id: int
+    is_comment: bool  # ?comment=N: the link is about a comment, message_id is the post above it
+
+
+def parse_message_link(raw: str) -> MessageLink | None:
+    """A t.me link to one message, with or without a forum topic in the middle; None for anything else."""
+    match = _MESSAGE_LINK_RE.fullmatch(raw.strip())
+    if match is None:
+        return None
+    internal = match["internal"]
+    return MessageLink(
+        username=match["username"],
+        chat_id=None if internal is None else -(10**12) - int(internal),
+        message_id=int(match["message"]),
+        is_comment=_COMMENT_PARAM.search(match["params"] or "") is not None,
+    )
 
 
 def normalize(text: str) -> str:

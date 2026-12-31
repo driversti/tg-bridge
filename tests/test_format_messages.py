@@ -85,10 +85,9 @@ def test_newlines_become_return_symbol():
     assert "a ⏎ b" in render([make_message(text="a\nb")])
 
 
-def test_long_text_capped_at_1500():
-    out = render([make_message(text="x" * 2000)])
-
-    assert "x" * 1500 + "…(+500 chars)" in out
+def test_text_is_whole_up_to_telegrams_own_limit():
+    assert "x" * 4096 in render([make_message(text="x" * 4096)])
+    assert "x" * 4096 + "…(+500 chars)" in render([make_message(text="x" * 4596)])
 
 
 def test_media_summaries():

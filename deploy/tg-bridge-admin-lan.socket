@@ -1,0 +1,12 @@
+[Unit]
+Description=LAN door to the tg-bridge admin page, for Traefik
+
+[Socket]
+ListenStream=192.168.10.22:8765
+FreeBind=yes
+# Only Traefik (LXC 100) may connect.
+IPAddressDeny=any
+IPAddressAllow=192.168.10.4
+
+[Install]
+WantedBy=sockets.target

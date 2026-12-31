@@ -117,6 +117,7 @@ class FakeSource:
         comments: dict[tuple[int, int], list[Message]] | None = None,
         stats: dict[int, HistoryStats] | None = None,
         cards: dict[int, list[ContactCard]] | None = None,
+        public: list[Chat] | None = None,
     ):
         self.me = me or make_person()
         self.error = error
@@ -135,6 +136,8 @@ class FakeSource:
         self.comments = {k: list(v) for k, v in (comments or {}).items()}  # (channel id, post id) -> comments
         self.stats = dict(stats or {})
         self.cards = {k: list(v) for k, v in (cards or {}).items()}
+        self.public = list(public or [])  # chats Telegram knows by @username that are not dialogs
+        self.public_lookups: list[tuple[str, int]] = []
         self.stats_calls: list[int] = []
         self.card_calls: list[int] = []
         self.post_lookups: list[tuple[int, int]] = []
@@ -189,6 +192,18 @@ class FakeSource:
         if query.boundary_id is not None:
             found = [m for m in found if m.id < query.boundary_id]
         return found[::-1][: query.limit]
+
+    async def get_public_message(self, username: str, message_id: int) -> tuple[Chat, Message] | None:
+        self.public_lookups.append((username, message_id))
+        if self.error:
+            raise self.error
+        chat = next((c for c in self.public if (c.username or "").casefold() == username.casefold()), None)
+        if chat is None:
+            return None
+        found = next((m for m in self.messages.get(chat.id, []) if m.id == message_id), None)
+        if found is None:
+            raise MessageNotFoundError(message_id)
+        return chat, found
 
     async def get_history_stats(self, chat: Chat) -> HistoryStats:
         self.stats_calls.append(chat.id)

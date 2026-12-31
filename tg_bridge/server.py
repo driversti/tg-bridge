@@ -167,6 +167,14 @@ def build_server(
         )
 
     @server.tool(annotations=READ_ONLY, structured_output=False)
+    async def get_message(link: str | None = None, chat: str | None = None, message_id: int | None = None) -> str:
+        """Read one message or channel post in full. Use it when the user sends a t.me link to a message.
+        `link`: the link as it is, e.g. https://t.me/durov/123 or https://t.me/c/1234567890/55; public channels work
+        even if the user has not joined them. Or, instead of `link`: `chat` (id, @username or title words) with
+        `message_id` (the #id from get_messages or search_messages)."""
+        return await stamped(lambda _: tools.get_message(source, budget, link, chat, message_id))
+
+    @server.tool(annotations=READ_ONLY, structured_output=False)
     async def get_comments(
         chat: str,
         post: int | None = None,

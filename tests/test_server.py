@@ -33,7 +33,7 @@ async def test_lists_tools(settings):
 
     assert sorted(t.name for t in tools) == [
         "download_media", "export_chat", "export_deleted_users", "find_deleted_users", "get_chat_info", "get_comments",
-        "get_messages", "list_chats", "list_folders", "now", "search_messages", "whoami",
+        "get_message", "get_messages", "list_chats", "list_folders", "now", "search_messages", "whoami",
     ]
     # The exports and download_media write local files; every other tool changes nothing at all.
     writers = ("export_chat", "export_deleted_users", "download_media")
@@ -228,6 +228,7 @@ MINIMAL_ARGS: dict[str, dict] = {
     "now": {},
     "list_chats": {},
     "get_chat_info": {"chat": "family"},
+    "get_message": {"chat": "family", "message_id": 7},
     "get_messages": {"chat": "family"},
     "search_messages": {"query": "hi"},
     "export_chat": {"chat": "family"},

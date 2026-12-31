@@ -5,6 +5,7 @@ import logging
 import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 from telethon import helpers, utils
 from telethon.tl import types as tl
@@ -78,6 +79,14 @@ def chat_from_dialog(
         top_message_id=_top_message_id(dialog, raw),
         last_is_join_notice=isinstance(getattr(getattr(dialog, "message", None), "action", None), tl.MessageActionContactSignUp),
     )
+
+
+def public_chat_from_entity(entity) -> Chat | None:
+    """A channel or supergroup looked up by @username, possibly not joined; None for people, bots and anything else."""
+    if not isinstance(entity, tl.Channel):
+        return None
+    chat = chat_from_dialog(SimpleNamespace(id=utils.get_peer_id(entity), entity=entity))
+    return chat if chat.username else None
 
 
 def _top_message_id(dialog, raw) -> int | None:

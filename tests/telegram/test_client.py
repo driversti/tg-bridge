@@ -111,6 +111,14 @@ class FakeTelethonClient:
             raise self.profile_photo_error
         return self.profile_photo
 
+    async def get_entity(self, peer):
+        found = self.entities.get(peer)
+        if isinstance(found, Exception):
+            raise found
+        if found is None:
+            raise ValueError(f'No user has "{peer}" as username')
+        return found
+
     async def get_input_entity(self, peer):
         self.input_entity_ids.append(peer)
         if self.unknown_entities:
@@ -127,6 +135,8 @@ class FakeTelethonClient:
         if self.result_queues.get(name):
             return self.result_queues[name].pop(0)
         return self.results[name]
+
+    entities: dict = {}  # username -> tl entity or an exception, for get_entity; tests assign their own
 
     async def start(self, *args, **kwargs):  # must never be used by the server: it prompts on stdin
         self.calls.append("start")
@@ -220,7 +230,7 @@ def test_public_surface_is_read_only():
     public = {n for n in dir(ReadOnlyTelegram) if not n.startswith("_")}
 
     assert public == {
-        "connect", "get_me", "disconnect", "list_dialogs", "list_folders", "get_chat_details", "get_messages", "search",
+        "connect", "get_me", "disconnect", "list_dialogs", "list_folders", "get_chat_details", "get_messages", "get_public_message", "search",
         "get_media_files", "read_media", "get_history_stats", "get_contact_cards", "get_post", "get_comments", "download_chat_photo",
     }
 

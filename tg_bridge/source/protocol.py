@@ -31,6 +31,11 @@ class MessageSource(Protocol):
         """At most `query.limit` messages of one resolved chat, in the query's direction (forward = ascending ids)."""
         ...
 
+    async def get_public_message(self, username: str, message_id: int) -> tuple[Chat, Message] | None:
+        """One message of a public channel or supergroup by @username, also when the user has not joined it; None when
+        no such public chat exists (a person or bot counts as none). Raises MessageNotFoundError for an unknown id."""
+        ...
+
     async def get_history_stats(self, chat: Chat) -> HistoryStats:
         """Message count and first message date of one resolved chat."""
         ...
