@@ -136,6 +136,7 @@ class Message:
     action: str | None  # short service-message label, e.g. "joined", "pinned #4807"
     sender_username: str | None = None  # public @username of a channel that sent this (e.g. commenting as its channel)
     comment_count: int | None = None  # channel posts with a comment thread only; None = no comments possible
+    links: tuple[tuple[str, str], ...] = ()  # (words, address) of links hidden under words; bare URLs stay in `text`
 
 
 @dataclass(frozen=True)

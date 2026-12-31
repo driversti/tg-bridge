@@ -784,3 +784,14 @@ def test_dialog_whose_last_message_is_the_join_notice():
     assert chat_from_dialog(joined).last_is_join_notice is True
     assert chat_from_dialog(talked).last_is_join_notice is False
     assert chat_from_dialog(dialog(tl_user())).last_is_join_notice is False
+
+
+def test_hidden_links_use_utf16_offsets_and_skip_visible_urls():
+    text = "🔥 тут and https://a.example"
+    entities = [
+        tl.MessageEntityTextUrl(offset=3, length=3, url="https://b.example/x"),  # the emoji counts as two
+        tl.MessageEntityUrl(offset=11, length=17),
+    ]
+
+    assert message_from_tl(tl_msg(text=text, entities=entities), -1).links == (("тут", "https://b.example/x"),)
+    assert message_from_tl(tl_msg(text="plain"), -1).links == ()

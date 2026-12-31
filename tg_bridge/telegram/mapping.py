@@ -236,6 +236,17 @@ def message_from_tl(msg, chat_id: int) -> Message | None:
         action=_action(msg) if is_service else None,
         sender_username=username,
         comment_count=comments,
+        links=() if is_service else _hidden_links(msg),
+    )
+
+
+def _hidden_links(msg) -> tuple[tuple[str, str], ...]:
+    """Links the visible text does not show. Telegram counts offsets in UTF-16 units, so an emoji takes two."""
+    raw = (msg.message or "").encode("utf-16-le")
+    return tuple(
+        (raw[e.offset * 2 : (e.offset + e.length) * 2].decode("utf-16-le", "replace").strip(), e.url)
+        for e in getattr(msg, "entities", None) or ()
+        if isinstance(e, tl.MessageEntityTextUrl)
     )
 
 

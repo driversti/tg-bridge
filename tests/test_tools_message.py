@@ -102,3 +102,27 @@ async def test_comment_link_points_to_get_comments(source, settings):
 async def test_bad_arguments(source, settings, kwargs):
     with pytest.raises(ToolError):
         await tools.get_message(source, settings, **kwargs)
+
+
+async def test_hidden_links_are_listed_after_the_text(settings):
+    links = (("here", "https://example.com/a"), ("the whole\narticle", "https://example.com/a"), ("repo", "https://example.com/b"))
+    source = FakeSource(dialogs=[NEWS], messages={NEWS.id: [make_message(id=7, chat_id=NEWS.id, text="look here", links=links)]})
+
+    out = await tools.get_message(source, settings, "https://t.me/newschan/7")
+
+    assert "\nLinks hidden under words:\n- the whole ⏎ article: https://example.com/a\n- repo: https://example.com/b\n" in out
+    assert out.count("https://example.com/a") == 1
+    assert out.endswith("This is the whole message.")
+
+
+async def test_no_hidden_links_no_heading(source, settings):
+    assert "hidden" not in await tools.get_message(source, settings, "https://t.me/newschan/7")
+
+
+async def test_many_hidden_links_are_capped(settings):
+    links = tuple((f"w{i}", f"https://example.com/{i}") for i in range(33))
+    source = FakeSource(dialogs=[NEWS], messages={NEWS.id: [make_message(id=7, chat_id=NEWS.id, links=links)]})
+
+    out = await tools.get_message(source, settings, "https://t.me/newschan/7")
+
+    assert "https://example.com/29\n(+3 more)" in out and "https://example.com/30" not in out

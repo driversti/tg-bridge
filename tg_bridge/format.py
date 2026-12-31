@@ -17,6 +17,8 @@ SEP = " · "
 # Free space kept for the "Shown …" footer when a single message has to be cut to fit.
 FOOTER_RESERVE = 400
 MAX_TEXT_CHARS = 4096  # Telegram's message cap: a message is shown whole, only the page budget cuts it
+MAX_HIDDEN_LINKS = 30
+MAX_LINK_LABEL_CHARS = 80
 SEARCH_TEXT_CHARS = 300
 # Everything str.splitlines() treats as a line break, plus other control characters. Names, titles and texts
 # come from other people: a raw break inside one could forge a message line or a "Next: call …" hint.
@@ -278,6 +280,23 @@ def _text(text: str, limit: int | None, cap: int = MAX_TEXT_CHARS) -> str:
     if limit is not None and len(text) > limit:
         text = text[: max(limit - 1, 0)] + "…"
     return text
+
+
+def hidden_links_text(links: Iterable[tuple[str, str]]) -> str:
+    """Addresses hidden under words, one line each, set apart from the footer; "" when there are none.
+    Labels come from the chat, so both parts are kept on one line. The same address under several words is listed
+    once, with its longest label."""
+    labels: dict[str, str] = {}
+    for label, url in links:
+        if url not in labels or len(label) > len(labels[url]):
+            labels[url] = label
+    shown = list(labels.items())[:MAX_HIDDEN_LINKS]
+    if not shown:
+        return ""
+    lines = [f"- {_text(label, MAX_LINK_LABEL_CHARS)}: {one_line(url)}" for url, label in shown]
+    if len(labels) > len(shown):
+        lines.append(f"(+{len(labels) - len(shown)} more)")
+    return "\n".join(["", "Links hidden under words:", *lines]) + "\n"
 
 
 def comments_hint(shown: Iterable[Message]) -> list[str]:
